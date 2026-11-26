@@ -1,6 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import { API_KEY_HEADER, useApiKey } from "@/lib/api-key";
 
 type Turn = { question: string; answer: string };
 
@@ -22,6 +24,7 @@ const buttonClass =
   "self-start bg-ai px-10 py-3 tracking-widest text-paper transition-colors hover:bg-ai-deep disabled:cursor-not-allowed disabled:opacity-40";
 
 export default function PracticePage() {
+  const apiKey = useApiKey();
   const [jobDescription, setJobDescription] = useState("");
   const [questionCount, setQuestionCount] = useState("3");
   const [history, setHistory] = useState<Turn[]>([]);
@@ -45,7 +48,10 @@ export default function PracticePage() {
     try {
       const response = await fetch("/interview", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          [API_KEY_HEADER]: apiKey ?? "",
+        },
         body: JSON.stringify({
           jobDescription,
           questionCount: count,
@@ -90,6 +96,16 @@ export default function PracticePage() {
         </h1>
       </div>
 
+      {apiKey === "" && !result && (
+        <p className="border border-ai bg-surface p-4 text-sm">
+          尚未設定 Gemini API 金鑰。請先到{" "}
+          <Link href="/settings" className="text-ai underline underline-offset-4">
+            設定
+          </Link>{" "}
+          輸入，才能{started ? "繼續" : "開始"}面試。
+        </p>
+      )}
+
       {!started && (
         <form
           className="flex flex-col gap-4"
@@ -128,7 +144,9 @@ export default function PracticePage() {
           </p>
           <button
             className={buttonClass}
-            disabled={loading || !jobDescription.trim() || !countValid}
+            disabled={
+              loading || !apiKey || !jobDescription.trim() || !countValid
+            }
           >
             {loading ? "出題中…" : "開始面試"}
           </button>
@@ -181,7 +199,10 @@ export default function PracticePage() {
             value={answer}
             onChange={(e) => setAnswer(e.target.value)}
           />
-          <button className={buttonClass} disabled={loading || !answer.trim()}>
+          <button
+            className={buttonClass}
+            disabled={loading || !apiKey || !answer.trim()}
+          >
             {loading
               ? "面試官思考中…"
               : current.number === current.total

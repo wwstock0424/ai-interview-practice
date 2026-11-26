@@ -12,7 +12,11 @@ export default function SiteFooter() {
           </p>
         </div>
         <nav className="flex flex-col gap-2 text-sm text-muted">
-          {[...navLinks, { href: "/practice", label: "開始練習" }].map((link) => (
+          {[
+            ...navLinks,
+            { href: "/practice", label: "開始練習" },
+            { href: "/settings", label: "設定" },
+          ].map((link) => (
             <Link key={link.href} href={link.href} className="hover:text-ink">
               {link.label}
             </Link>
@@ -20,7 +24,7 @@ export default function SiteFooter() {
         </nav>
       </div>
       <p className="border-t border-line px-5 py-5 text-center text-xs text-muted">
-        輸入的內容會傳送給 Google Gemini 處理，請勿填寫個資或公司機密。
+        使用你自己的 Gemini 金鑰。輸入的內容會傳送給 Google 處理，請勿填寫個資或公司機密。
       </p>
     </footer>
   );

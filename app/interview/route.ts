@@ -8,7 +8,8 @@
 //
 // 這支 API 不記憶任何東西（沒有資料庫），
 // 面試進度完全由前端每次帶過來的紀錄決定。
-// 這個檔案只在伺服器執行，所以 API 金鑰不會送到瀏覽器。
+// BYOK：金鑰由使用者自備，每次請求放在標頭 x-gemini-api-key 帶進來。
+// 伺服器只拿來呼叫 Gemini，不儲存、不寫進紀錄，也不讀環境變數。
 // =============================================================
 
 // Google 官方的 Gemini 套件
@@ -18,7 +19,7 @@ import { GoogleGenAI } from "@google/genai";
 
 // 使用的 Gemini 模型
 const MODEL = "gemini-4-hydrogen";
-// 題數下限與上限（注意：app/page.tsx 也寫了 1 和 10，要改須一起改）
+// 題數下限與上限（注意：app/practice/page.tsx 也寫了 1 和 10，要改須一起改）
 const MIN_QUESTIONS = 1;
 const MAX_QUESTIONS = 10;
 // 各種文字的字數上限，避免有人塞超長內容耗用 API 額度
@@ -128,6 +129,22 @@ function fail(message: string, status: number) {
   return Response.json({ error: message }, { status });
 }
 
+// 把 Gemini 的錯誤轉成使用者看得懂的訊息與狀態碼
+function geminiFail(status: unknown, message: string) {
+  if (
+    status === 401 ||
+    status === 403 ||
+    (status === 400 && /api[ _]?key/i.test(message))
+  ) {
+    return fail("金鑰無效或沒有權限，請到「設定」重新輸入。", 401);
+  }
+  if (status === 429) {
+    return fail("你的金鑰額度已用完或呼叫太頻繁，請稍後再試。", 429);
+  }
+  // 502 = 上游服務（Gemini）出問題
+  return fail("AI 面試官暫時無法回應，請稍後再試。", 502);
+}
+
 // ---------- 主程式：前端用 POST 呼叫 /interview 時執行 ----------
 
 // 函式名稱叫 POST，Next.js 就知道它處理 POST 請求
@@ -167,11 +184,12 @@ export async function POST(request: Request) {
     );
   }
 
-  // 第 3 步：從環境變數（.env.local）讀金鑰
-  const apiKey = process.env.GEMINI_API_KEY;
+  // 第 3 步：從請求標頭取使用者的金鑰
+  // 一定要確認不是空的：套件拿到空值時會改讀伺服器的環境變數
+  const apiKey = request.headers.get("x-gemini-api-key")?.trim();
   if (!apiKey) {
-    // 500 = 伺服器自己的問題
-    return fail("伺服器沒有設定 GEMINI_API_KEY。", 500);
+    // 401 = 缺少身分憑證
+    return fail("請先到「設定」輸入你的 Gemini API 金鑰。", 401);
   }
 
   // 第 4 步：判斷面試是否結束。回答數等於總題數就該評分
@@ -217,9 +235,11 @@ export async function POST(request: Request) {
       question: data.question,
     });
   } catch (error) {
-    // 詳細錯誤只印在伺服器終端機
-    console.error("[/interview]", error);
-    // 給使用者簡短訊息，不外洩內部細節。502 = 上游服務（Gemini）出問題
-    return fail("AI 面試官暫時無法回應，請稍後再試。", 502);
+    // 伺服器只記錄狀態碼與訊息，並把金鑰字串遮掉
+    const status = (error as { status?: unknown } | null)?.status;
+    const message = error instanceof Error ? error.message : String(error);
+    console.error("[/interview]", status, message.replaceAll(apiKey, "***"));
+    // 給使用者簡短訊息，不外洩內部細節
+    return geminiFail(status, message);
   }
 }
