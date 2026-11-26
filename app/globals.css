@@ -1,0 +1,48 @@
+@import "tailwindcss";
+
+/* 日系簡約配色（只做淺色模式） */
+:root {
+  --paper: #f7f5f0; /* 生成り：米白底 */
+  --surface: #fdfcf9; /* 卡片與輸入框 */
+  --ink: #2b2a27; /* 墨色：主要文字 */
+  --muted: #6b665c; /* 次要文字 */
+  --line: #ddd7ca; /* 細分隔線 */
+  --ai: #2f4a5c; /* 藍染：按鈕與重點 */
+  --ai-deep: #223847;
+  --shu: #a8432f; /* 朱色：錯誤訊息 */
+  color-scheme: light;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-line: var(--line);
+  --color-ai: var(--ai);
+  --color-ai-deep: var(--ai-deep);
+  --color-shu: var(--shu);
+  --font-sans: var(--font-noto-sans), "Microsoft JhengHei", sans-serif;
+  --font-serif: var(--font-noto-serif), "PMingLiU", serif;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background: var(--paper);
+  color: var(--ink);
+  line-height: 1.9;
+}
+
+:focus-visible {
+  outline: 2px solid var(--ai);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
